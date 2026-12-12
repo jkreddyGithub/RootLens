@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RootLens — Index / Vector Inspector</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;max-width:60rem}pre{background:#111;color:#eee;padding:1rem;overflow:auto;border-radius:.5rem}button{margin:.15rem}</style></head>
+<body>
+<h1>RootLens — Index / Vector Inspector</h1>
+<p id="meta">Loading…</p>
+<div id="chunks"></div>
+<h2>Embedding</h2>
+<pre id="emb">Pick a chunk above.</pre>
+<script>
+async function inspect(i){const e=await (await fetch(`/api/rag/chunks/${i}/embedding`)).json();
+ document.getElementById('emb').textContent=JSON.stringify(e,null,2);}
+(async()=>{await fetch('/api/rag/reindex',{method:'POST'});
+ const idx=await (await fetch('/api/rag/index')).json();
+ document.getElementById('meta').textContent=`Chunks: ${idx.chunkCount} · Store: ${idx.vectorStore} · Embeddings: ${idx.embeddingModel} · Fusion: ${idx.fusion}`;
+ const chunks=await (await fetch('/api/rag/chunks')).json();
+ document.getElementById('chunks').innerHTML=chunks.map(c=>
+  `<button onclick="inspect(${c.index})">${c.symbol}</button>`).join('');})();
+</script></body></html>

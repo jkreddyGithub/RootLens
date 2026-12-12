@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RootLens — Dependency View</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;max-width:60rem}h2{margin-top:1.5rem}li{margin:.15rem 0}.cite{color:#555;font-size:.9em}</style></head>
+<body>
+<h1>RootLens — Dependency View</h1>
+<p>Indexed method chunks grouped by file. This is the corpus retrieval searches.</p>
+<div id="out">Loading…</div>
+<script>
+(async()=>{await fetch('/api/rag/reindex',{method:'POST'});
+ const chunks=await (await fetch('/api/rag/chunks')).json();
+ const byPath={};chunks.forEach(c=>{(byPath[c.path]=byPath[c.path]||[]).push(c);});
+ document.getElementById('out').innerHTML=Object.keys(byPath).sort().map(p=>
+  `<h2>${p}</h2><ul>`+byPath[p].map(c=>`<li><strong>${c.symbol}</strong> <span class="cite">lines ${c.startLine}-${c.endLine}</span></li>`).join('')+'</ul>').join('');})();
+</script></body></html>

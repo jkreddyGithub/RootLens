@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RootLens — Developer RCA Console</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;max-width:60rem}pre{background:#111;color:#eee;padding:1rem;overflow:auto;border-radius:.5rem}button{margin:.25rem;padding:.5rem 1rem}input{width:70%;padding:.5rem}.cite{color:#555;font-size:.9em}</style></head>
+<body>
+<h1>RootLens — Developer RCA Console</h1>
+<p id="status">Loading index status…</p>
+<button onclick="reindex()">Reindex</button>
+<h2>Seeded defects</h2>
+<div id="bugs"></div>
+<h2>Ask the codebase</h2>
+<input id="q" placeholder="e.g. why is the coupon discount too large?">
+<button onclick="ask()">Ask</button>
+<h2>Result</h2>
+<div id="out"><p>No analysis yet.</p></div>
+<script>
+async function j(url, opts){const r=await fetch(url,opts);if(!r.ok)throw new Error(r.status+" "+await r.text());return r.json();}
+async function status(){const s=await j('/api/rag/status');
+ document.getElementById('status').textContent=`Chunks: ${s.chunkCount} · Store: ${s.vectorStore} · Embeddings: ${s.embeddingModel} · Vector available: ${s.vectorAvailable}`;}
+async function reindex(){await j('/api/rag/reindex',{method:'POST'});status();}
+function render(title, explanation, passages){
+ document.getElementById('out').innerHTML=`<h3>${title}</h3><p>${explanation||''}</p>`+
+  passages.map(p=>`<p><strong>${p.chunk?p.chunk.symbol:p.symbol}</strong> <span class="cite">${p.chunk?p.chunk.path+':'+p.chunk.startLine+'-'+p.chunk.endLine:p.citation}</span><br>fused ${p.fusedScore.toFixed(3)} · BM25 ${p.bm25Score.toFixed(3)} · cosine ${p.cosineScore.toFixed(3)}</p><pre>${(p.chunk?p.chunk.source:p.source).replace(/</g,'&lt;')}</pre>`).join('');}
+async function analyze(id){const a=await j(`/api/bugs/${id}/analyze`,{method:'POST'});
+ render(a.subject+' ('+a.mode+')', a.explanation, a.passages);}
+async function ask(){const q=document.getElementById('q').value;
+ const a=await j('/api/rag/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+ render('Ask ('+a.mode+')', '', a.passages);}
+(async()=>{await j('/api/rag/reindex',{method:'POST'});status();
+ const bugs=await j('/api/bugs');
+ document.getElementById('bugs').innerHTML=bugs.map(b=>
+  `<p><strong>${b.title}</strong><br><span class="cite">${b.symptom}</span><br><button onclick="analyze('${b.id}')">Analyze</button></p>`).join('');})();
+</script></body></html>
